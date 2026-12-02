@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopping Bag & Wishlist | AL AQSA FASHION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:42px;">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="section-subtitle">Your Selection</span>
+          <h1 class="section-title">Shopping Bag</h1>
+        </div>
+        <a href="shop.html" class="btn btn-outline-dark btn-sm">Continue Shopping</a>
+      </div>
+
+      <div id="cartContainer"></div>
+
+      <!-- Saved Wishlist Section -->
+      <div id="wishlist" style="margin-top:80px;">
+        <div class="section-header">
+          <div>
+            <span class="section-subtitle">Saved For Later</span>
+            <h2 class="section-title">My Wishlist</h2>
+          </div>
+        </div>
+        <div class="products-grid" id="wishlistGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    function renderCartPage() {
+      const cart = getCart();
+      const container = document.getElementById('cartContainer');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:64px 20px;background:#f8f8f8;border-radius:8px;border:1px solid #e5e5e5;">
+            <div style="font-size:2.5rem;margin-bottom:12px;">🛍</div>
+            <h2 style="font-family:'Cinzel',serif;margin-bottom:8px;">Your Shopping Bag is Empty</h2>
+            <p style="color:#666;margin-bottom:24px;">Explore our latest luxury arrivals and timeless wardrobe essentials.</p>
+            <a href="shop.html" class="btn btn-gold">Explore Collections</a>
+          </div>
+        `;
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const shipping = subtotal >= 250 ? 0 : 15;
+      const total = subtotal + shipping;
+
+      container.innerHTML = `
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:32px;align-items:start;">
+          <div class="data-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Price</th>
+                  <th>Quantity</th>
+                  <th>Subtotal</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cart.map((item, index) => `
+                  <tr>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:14px;">
+                        <img src="${item.image}" alt="${item.name}" style="width:64px;height:80px;object-fit:cover;border-radius:4px;">
+                        <div>
+                          <strong>${item.name}</strong>
+                          <div style="font-size:0.8rem;color:#666;">Size: ${item.size} · Color: ${item.color}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>$${item.price.toFixed(2)}</td>
+                    <td>
+                      <div class="qty-control">
+                        <button onclick="updateCartQty(${index}, -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="updateCartQty(${index}, 1)">+</button>
+                      </div>
+                    </td>
+                    <td><strong>$${(item.price * item.qty).toFixed(2)}</strong></td>
+                    <td>
+                      <button class="btn btn-outline-dark btn-sm" onclick="removeFromCart(${index})">Remove</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="summary-box">
+            <h3 style="font-family:'Cinzel',serif;margin-bottom:18px;">Order Summary</h3>
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <strong>$${subtotal.toFixed(2)}</strong>
+            </div>
+            <div class="summary-row">
+              <span>Estimated Delivery</span>
+              <strong>${shipping === 0 ? 'FREE' : '$' + shipping.toFixed(2)}</strong>
+            </div>
+            <div style="font-size:0.78rem;color:#666;margin-bottom:10px;">
+              ${shipping === 0 ? '✓ You unlocked complimentary express shipping!' : 'Add $' + (250 - subtotal).toFixed(2) + ' more for FREE shipping.'}
+            </div>
+            <div class="summary-row summary-total">
+              <span>Total</span>
+              <span>$${total.toFixed(2)}</span>
+            </div>
+            <a href="checkout.html" class="btn btn-gold" style="width:100%;margin-top:16px;">Proceed to Checkout</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWishlistSection() {
+      const wishlistIds = getWishlist();
+      const products = getProducts().filter(p => wishlistIds.includes(p.id));
+      const grid = document.getElementById('wishlistGrid');
+
+      if (products.length === 0) {
+        grid.innerHTML = `<p style="color:#666;">Your wishlist is currently empty. Click the heart icon on any product to save it here.</p>`;
+      } else {
+        grid.innerHTML = products.map(createProductCardHTML).join('');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCartPage();
+      renderWishlistSection();
+    });
+  </script>
+</body>
+</html>

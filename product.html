@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details | AL AQSA FASHION</title>
+  <meta name="description" content="Explore detailed craftsmanship, sizes, colors, and styling for AL AQSA FASHION pieces.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:42px;">
+    <div class="container">
+      <div id="productDetailContainer"></div>
+
+      <div style="margin-top:80px;">
+        <div class="section-header">
+          <div>
+            <span class="section-subtitle">Complete The Look</span>
+            <h2 class="section-title">Related Products</h2>
+          </div>
+        </div>
+        <div class="products-grid" id="relatedProductsGrid"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    let currentProduct = null;
+    let selectedSize = '';
+    let selectedColor = '';
+    let selectedQty = 1;
+
+    function updateQty(delta) {
+      selectedQty = Math.max(1, selectedQty + delta);
+      document.getElementById('detailQtyVal').textContent = selectedQty;
+    }
+
+    function pickSize(size, btn) {
+      selectedSize = size;
+      document.querySelectorAll('#sizeOptions .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function pickColor(color, btn) {
+      selectedColor = color;
+      document.querySelectorAll('#colorOptions .pill-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = Number(params.get('id'));
+      const products = getProducts();
+      currentProduct = products.find(p => p.id === id) || products[0];
+
+      document.title = `${currentProduct.name} | AL AQSA FASHION`;
+      selectedSize = currentProduct.sizes[0];
+      selectedColor = currentProduct.colors[0];
+
+      const discountPct = Math.round(((currentProduct.originalPrice - currentProduct.discountPrice) / currentProduct.originalPrice) * 100);
+
+      document.getElementById('productDetailContainer').innerHTML = `
+        <div class="product-detail-grid">
+          <div class="detail-img-box">
+            <img src="${currentProduct.image}" alt="${currentProduct.name}">
+          </div>
+          <div>
+            <span class="section-subtitle">${currentProduct.category}</span>
+            <h1 style="font-family:'Cinzel',serif;font-size:2.1rem;margin:6px 0 12px;">${currentProduct.name}</h1>
+            <div class="product-rating" style="margin-bottom:16px;">
+              <span class="stars">★★★★★</span>
+              <span>${currentProduct.rating} (${currentProduct.reviewsCount} Verified Reviews)</span>
+            </div>
+
+            <div class="product-price-row" style="margin-bottom:22px;">
+              <span class="price-current" style="font-size:1.6rem;">$${currentProduct.discountPrice.toFixed(2)}</span>
+              <span class="price-original" style="font-size:1.1rem;">$${currentProduct.originalPrice.toFixed(2)}</span>
+              <span class="discount-badge" style="position:static;">SAVE ${discountPct}%</span>
+            </div>
+
+            <p style="color:#444;line-height:1.75;margin-bottom:26px;">${currentProduct.description}</p>
+
+            <div style="margin-bottom:22px;">
+              <strong style="font-size:0.85rem;text-transform:uppercase;letter-spacing:1px;">Select Size:</strong>
+              <div class="option-pills" id="sizeOptions">
+                ${currentProduct.sizes.map((s, idx) => `
+                  <button type="button" class="pill-btn ${idx === 0 ? 'active' : ''}" onclick="pickSize('${s}', this)">${s}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="margin-bottom:26px;">
+              <strong style="font-size:0.85rem;text-transform:uppercase;letter-spacing:1px;">Select Color:</strong>
+              <div class="option-pills" id="colorOptions">
+                ${currentProduct.colors.map((c, idx) => `
+                  <button type="button" class="pill-btn ${idx === 0 ? 'active' : ''}" onclick="pickColor('${c}', this)">${c}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:28px;">
+              <div class="qty-control">
+                <button type="button" onclick="updateQty(-1)">−</button>
+                <span id="detailQtyVal">1</span>
+                <button type="button" onclick="updateQty(1)">+</button>
+              </div>
+              <button type="button" class="btn btn-gold" style="flex:1;min-width:200px;" onclick="addToCart(${currentProduct.id}, selectedQty, selectedSize, selectedColor)">
+                Add to Shopping Bag
+              </button>
+              <button type="button" class="btn btn-outline-dark" onclick="toggleWishlist(${currentProduct.id})">
+                ♡ Wishlist
+              </button>
+            </div>
+
+            <div style="border-top:1px solid #e5e5e5;padding-top:18px;font-size:0.86rem;color:#555;">
+              <p>✓ Complimentary insured international delivery over $250</p>
+              <p>✓ 14-day hassle-free luxury exchange & return policy</p>
+              <p>✓ Cash on Delivery & secure payment options available</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const related = products.filter(p => p.id !== currentProduct.id).slice(0, 4);
+      document.getElementById('relatedProductsGrid').innerHTML = related.map(createProductCardHTML).join('');
+    });
+  </script>
+</body>
+</html>

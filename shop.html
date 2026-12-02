@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Luxury Collections | AL AQSA FASHION</title>
+  <meta name="description" content="Browse the full AL AQSA FASHION catalog across 11 luxury categories. Filter by category, price, and ratings.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:42px;">
+    <div class="container">
+      <div class="section-header" style="margin-bottom:28px;">
+        <div>
+          <span class="section-subtitle">International Catalog</span>
+          <h1 class="section-title" id="shopHeading">All Collections</h1>
+        </div>
+      </div>
+
+      <div class="shop-layout">
+        <!-- Sidebar Filters -->
+        <aside class="filter-sidebar">
+          <div class="filter-group">
+            <h4>Search Catalog</h4>
+            <input type="text" id="shopSearchInput" class="form-control" placeholder="Keyword or item...">
+          </div>
+
+          <div class="filter-group">
+            <h4>Categories</h4>
+            <ul class="filter-cat-list" id="filterCategoryList"></ul>
+          </div>
+
+          <div class="filter-group">
+            <h4>Max Price: $<span id="priceRangeVal">500</span></h4>
+            <input type="range" id="priceRangeInput" min="30" max="500" value="500" style="width:100%;accent-color:#000;">
+          </div>
+
+          <button class="btn btn-outline-dark btn-sm" style="width:100%;" onclick="resetFilters()">Reset All Filters</button>
+        </aside>
+
+        <!-- Product Listing -->
+        <div>
+          <div class="shop-toolbar">
+            <span id="productCountLabel" style="font-size:0.9rem;font-weight:600;">Showing products</span>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <label for="sortSelect" style="font-size:0.85rem;">Sort By:</label>
+              <select id="sortSelect">
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="rating">Top Rated</option>
+                <option value="discount">Biggest Discount</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="products-grid" id="shopProductsGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    let activeCategory = 'All';
+    let activeFilterFlag = null;
+
+    function applyShopFilters() {
+      const allProducts = getProducts();
+      const keyword = document.getElementById('shopSearchInput').value.trim().toLowerCase();
+      const maxPrice = Number(document.getElementById('priceRangeInput').value);
+      const sortBy = document.getElementById('sortSelect').value;
+
+      let filtered = allProducts.filter(p => {
+        const matchCat = activeCategory === 'All' || p.category === activeCategory;
+        const matchFlag = !activeFilterFlag ||
+          (activeFilterFlag === 'new' && p.newArrival) ||
+          (activeFilterFlag === 'best' && p.bestSeller);
+        const matchKeyword = !keyword ||
+          p.name.toLowerCase().includes(keyword) ||
+          p.category.toLowerCase().includes(keyword);
+        const matchPrice = p.discountPrice <= maxPrice;
+        return matchCat && matchFlag && matchKeyword && matchPrice;
+      });
+
+      if (sortBy === 'price-asc') filtered.sort((a, b) => a.discountPrice - b.discountPrice);
+      if (sortBy === 'price-desc') filtered.sort((a, b) => b.discountPrice - a.discountPrice);
+      if (sortBy === 'rating') filtered.sort((a, b) => b.rating - a.rating);
+      if (sortBy === 'discount') {
+        filtered.sort((a, b) => ((b.originalPrice - b.discountPrice) / b.originalPrice) - ((a.originalPrice - a.discountPrice) / a.originalPrice));
+      }
+
+      document.getElementById('productCountLabel').textContent = `Showing ${filtered.length} product(s)`;
+      const grid = document.getElementById('shopProductsGrid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;background:#f8f8f8;border-radius:8px;">
+          <h3>No matching luxury pieces found</h3>
+          <p style="color:#666;margin:8px 0 18px;">Try broadening your category or price filter.</p>
+          <button class="btn btn-black btn-sm" onclick="resetFilters()">View All Products</button>
+        </div>`;
+      } else {
+        grid.innerHTML = filtered.map(createProductCardHTML).join('');
+      }
+    }
+
+    function selectCategory(cat) {
+      activeCategory = cat;
+      activeFilterFlag = null;
+      document.getElementById('shopHeading').textContent = cat === 'All' ? 'All Collections' : cat;
+      document.querySelectorAll('#filterCategoryList button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+      });
+      applyShopFilters();
+    }
+
+    function resetFilters() {
+      activeCategory = 'All';
+      activeFilterFlag = null;
+      document.getElementById('shopSearchInput').value = '';
+      document.getElementById('priceRangeInput').value = 500;
+      document.getElementById('priceRangeVal').textContent = '500';
+      document.getElementById('sortSelect').value = 'featured';
+      selectCategory('All');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const catList = document.getElementById('filterCategoryList');
+      catList.innerHTML = `<li><button data-cat="All" class="active" onclick="selectCategory('All')">All Categories</button></li>` +
+        CATEGORIES.map(c => `<li><button data-cat="${c}" onclick="selectCategory('${c.replace(/'/g, "\\'")}')">${c}</button></li>`).join('');
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('category')) {
+        selectCategory(params.get('category'));
+      }
+      if (params.get('filter')) {
+        activeFilterFlag = params.get('filter');
+        document.getElementById('shopHeading').textContent = activeFilterFlag === 'new' ? 'New Arrivals' : 'Best Sellers';
+      }
+      if (params.get('q')) {
+        document.getElementById('shopSearchInput').value = params.get('q');
+      }
+
+      document.getElementById('shopSearchInput').addEventListener('input', applyShopFilters);
+      document.getElementById('sortSelect').addEventListener('change', applyShopFilters);
+      document.getElementById('priceRangeInput').addEventListener('input', (e) => {
+        document.getElementById('priceRangeVal').textContent = e.target.value;
+        applyShopFilters();
+      });
+
+      applyShopFilters();
+    });
+  </script>
+</body>
+</html>

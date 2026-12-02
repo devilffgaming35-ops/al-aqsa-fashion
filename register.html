@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | AL AQSA FASHION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:48px;">
+    <div class="container">
+      <div class="form-card">
+        <span class="section-subtitle">Join The Maison</span>
+        <h1 style="font-family:'Cinzel',serif;font-size:1.8rem;margin-bottom:10px;">Create Account</h1>
+        <div class="security-banner">
+          <strong>Backend Security Requirement:</strong> Registration must post to a secure backend API (<code>POST /api/auth/register</code>) that hashes passwords with bcrypt/Argon2 and stores user records in an encrypted database.
+        </div>
+        <form id="registerForm">
+          <div class="form-group">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" class="form-control" required placeholder="Sophia Rahman">
+          </div>
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" class="form-control" required placeholder="sophia@example.com">
+          </div>
+          <div class="form-group">
+            <label for="regPhone">Phone Number</label>
+            <input type="tel" id="regPhone" class="form-control" required placeholder="+44 20 7946 0991">
+          </div>
+          <div class="form-group">
+            <label for="regPassword">Password (min 8 characters)</label>
+            <input type="password" id="regPassword" class="form-control" minlength="8" required placeholder="••••••••">
+          </div>
+          <button type="submit" class="btn btn-gold" style="width:100%;">Register Account</button>
+        </form>
+        <p style="text-align:center;margin-top:18px;font-size:0.9rem;">
+          Already have an account? <a href="login.html" style="font-weight:700;text-decoration:underline;">Sign In</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+
+      // Demo profile session only (password intentionally discarded on frontend)
+      localStorage.setItem('alaqsa_demo_user', JSON.stringify({
+        name,
+        email,
+        tier: 'New Privilege Member'
+      }));
+
+      showToast('Account profile created! Redirecting...');
+      setTimeout(() => window.location.href = 'login.html', 900);
+    });
+  </script>
+</body>
+</html>

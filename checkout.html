@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secure Checkout | AL AQSA FASHION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:42px;">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="section-subtitle">Complete Your Acquisition</span>
+          <h1 class="section-title">Checkout</h1>
+        </div>
+      </div>
+
+      <div id="checkoutContent"></div>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    function renderCheckout() {
+      const cart = getCart();
+      const container = document.getElementById('checkoutContent');
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center;padding:60px 20px;background:#f8f8f8;border-radius:8px;">
+            <h2>No items in checkout</h2>
+            <p style="color:#666;margin:10px 0 20px;">Add items to your shopping bag before proceeding to checkout.</p>
+            <a href="shop.html" class="btn btn-black">Return to Shop</a>
+          </div>
+        `;
+        return;
+      }
+
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const deliveryCharge = subtotal >= 250 ? 0 : 15;
+      const grandTotal = subtotal + deliveryCharge;
+
+      container.innerHTML = `
+        <form id="checkoutForm" style="display:grid;grid-template-columns:1.4fr 1fr;gap:36px;align-items:start;">
+          <div style="background:#fff;border:1px solid #e5e5e5;padding:32px;border-radius:8px;">
+            <h3 style="font-family:'Cinzel',serif;margin-bottom:20px;">Delivery Details</h3>
+
+            <div class="form-group">
+              <label for="custName">Full Name *</label>
+              <input type="text" id="custName" class="form-control" required placeholder="e.g. Tariq Al-Mansoor">
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+              <div class="form-group">
+                <label for="custPhone">Phone Number *</label>
+                <input type="tel" id="custPhone" class="form-control" required placeholder="+1 555 234 5678">
+              </div>
+              <div class="form-group">
+                <label for="custEmail">Email Address *</label>
+                <input type="email" id="custEmail" class="form-control" required placeholder="client@example.com">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="custAddress">Full Delivery Address *</label>
+              <textarea id="custAddress" class="form-control" rows="3" required placeholder="Street address, apartment/suite, city, postal code, country"></textarea>
+            </div>
+
+            <h3 style="font-family:'Cinzel',serif;margin:28px 0 14px;">Payment Method</h3>
+            <div style="border:1px solid #111;padding:16px;border-radius:6px;margin-bottom:12px;background:#fafafa;">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;">
+                <input type="radio" name="paymentMethod" value="Cash on Delivery" checked>
+                Cash on Delivery (Pay upon insured doorstep delivery)
+              </label>
+            </div>
+
+            <div style="border:1px solid #ddd;padding:16px;border-radius:6px;background:#fff;">
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;">
+                <input type="radio" name="paymentMethod" value="Online Card Gateway (Backend Required)">
+                Credit / Debit Card (Stripe / SSLCommerz Backend Integration Point)
+              </label>
+              <p style="font-size:0.8rem;color:#666;margin-top:6px;padding-left:24px;">
+                Note: Online card charging requires connecting your server-side PaymentIntent / gateway webhook endpoint. Selecting this records a pending payment order awaiting gateway confirmation.
+              </p>
+            </div>
+          </div>
+
+          <div class="summary-box">
+            <h3 style="font-family:'Cinzel',serif;margin-bottom:18px;">Order Summary</h3>
+            <div style="border-bottom:1px solid #ddd;padding-bottom:14px;margin-bottom:14px;">
+              ${cart.map(item => `
+                <div class="summary-row" style="font-size:0.88rem;">
+                  <span>${item.name} (${item.size}) × ${item.qty}</span>
+                  <span>$${(item.price * item.qty).toFixed(2)}</span>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span>$${subtotal.toFixed(2)}</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Charge</span>
+              <span>${deliveryCharge === 0 ? 'FREE' : '$' + deliveryCharge.toFixed(2)}</span>
+            </div>
+            <div class="summary-row summary-total">
+              <span>Total Amount</span>
+              <span>$${grandTotal.toFixed(2)}</span>
+            </div>
+
+            <button type="submit" class="btn btn-gold" style="width:100%;margin-top:18px;">Place Order</button>
+          </div>
+        </form>
+      `;
+
+      document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+
+        const orderPayload = {
+          orderId: 'AQSA-' + Math.floor(100000 + Math.random() * 900000),
+          customerName: document.getElementById('custName').value.trim(),
+          phone: document.getElementById('custPhone').value.trim(),
+          email: document.getElementById('custEmail').value.trim(),
+          address: document.getElementById('custAddress').value.trim(),
+          items: cart,
+          subtotal,
+          deliveryCharge,
+          total: grandTotal,
+          paymentMethod,
+          paymentStatus: paymentMethod === 'Cash on Delivery' ? 'COD - Unpaid' : 'Awaiting Gateway Verification',
+          status: 'Processing',
+          date: new Date().toLocaleDateString()
+        };
+
+        /* ==================================================================
+           BACKEND INTEGRATION HOOK FOR REAL ORDERS & ONLINE PAYMENTS:
+           const response = await fetch('/api/orders', {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify(orderPayload)
+           });
+           ================================================================== */
+
+        const orders = getOrders();
+        orders.unshift(orderPayload);
+        saveOrders(orders);
+        saveCart([]);
+
+        container.innerHTML = `
+          <div style="max-width:620px;margin:0 auto;text-align:center;background:#0a0a0a;color:#fff;padding:48px 32px;border-radius:8px;border:1px solid #FFD700;">
+            <div style="font-size:3rem;color:#FFD700;margin-bottom:12px;">✓</div>
+            <span class="section-subtitle" style="color:#FFD700;">Order Confirmed</span>
+            <h2 style="font-family:'Cinzel',serif;font-size:2rem;margin:8px 0 14px;">Thank You, ${orderPayload.customerName}</h2>
+            <p style="color:#ccc;margin-bottom:20px;">
+              Your order <strong>#${orderPayload.orderId}</strong> has been logged.<br>
+              Payment Method: <span style="color:#FFD700;">${orderPayload.paymentMethod}</span> (${orderPayload.paymentStatus})
+            </p>
+            <div style="background:#161616;padding:16px;border-radius:6px;margin-bottom:24px;font-size:0.9rem;">
+              Total Payable: <strong style="color:#FFD700;font-size:1.15rem;">$${orderPayload.total.toFixed(2)}</strong><br>
+              Delivery Address: ${orderPayload.address}
+            </div>
+            <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+              <a href="login.html" class="btn btn-gold btn-sm">View Order History</a>
+              <a href="shop.html" class="btn btn-outline-white btn-sm">Continue Shopping</a>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', renderCheckout);
+  </script>
+</body>
+</html>

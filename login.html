@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Client Account & Login | AL AQSA FASHION</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <section class="section" style="padding-top:48px;">
+    <div class="container" id="accountContainer"></div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <script src="script.js"></script>
+  <script>
+    function renderAccountView() {
+      const user = getDemoUser();
+      const container = document.getElementById('accountContainer');
+
+      if (!user) {
+        container.innerHTML = `
+          <div class="form-card">
+            <span class="section-subtitle">Member Access</span>
+            <h1 style="font-family:'Cinzel',serif;font-size:1.8rem;margin-bottom:10px;">Client Sign In</h1>
+            <div class="security-banner">
+              <strong>Architecture Notice:</strong> This UI demonstrates the client login flow. In production, submit credentials over HTTPS to <code>POST /api/auth/login</code> using HttpOnly JWT cookies and bcrypt/Argon2 password hashing on the server. Passwords are never stored in browser storage.
+            </div>
+            <form id="loginForm">
+              <div class="form-group">
+                <label for="loginEmail">Email Address</label>
+                <input type="email" id="loginEmail" class="form-control" required placeholder="client@alaqsafashion.com">
+              </div>
+              <div class="form-group">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" class="form-control" required placeholder="••••••••">
+              </div>
+              <button type="submit" class="btn btn-black" style="width:100%;">Sign In (Demo Session)</button>
+            </form>
+            <p style="text-align:center;margin-top:18px;font-size:0.9rem;">
+              New to AL AQSA FASHION? <a href="register.html" style="font-weight:700;text-decoration:underline;">Create an Account</a>
+            </p>
+          </div>
+        `;
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const email = document.getElementById('loginEmail').value.trim();
+          // Store only non-sensitive profile metadata for demo session UI
+          localStorage.setItem('alaqsa_demo_user', JSON.stringify({
+            name: email.split('@')[0],
+            email: email,
+            tier: 'Gold Privilege Member'
+          }));
+          showToast('Signed in to demo client profile.');
+          renderAccountView();
+        });
+      } else {
+        const orders = getOrders();
+        container.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 2.2fr;gap:32px;align-items:start;">
+            <div style="background:#0a0a0a;color:#fff;padding:28px;border-radius:8px;border:1px solid #FFD700;">
+              <div style="width:56px;height:56px;border-radius:50%;background:#FFD700;color:#000;font-weight:800;font-size:1.3rem;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
+                ${user.name.charAt(0).toUpperCase()}
+              </div>
+              <h2 style="font-family:'Cinzel',serif;font-size:1.4rem;">${user.name}</h2>
+              <p style="color:#aaa;font-size:0.88rem;margin:4px 0 12px;">${user.email}</p>
+              <span style="display:inline-block;background:#1f1f1f;color:#FFD700;padding:4px 10px;border-radius:4px;font-size:0.78rem;margin-bottom:20px;">
+                ★ ${user.tier}
+              </span>
+              <button class="btn btn-outline-white btn-sm" style="width:100%;" onclick="localStorage.removeItem('alaqsa_demo_user'); renderAccountView();">
+                Sign Out
+              </button>
+            </div>
+
+            <div>
+              <h2 style="font-family:'Cinzel',serif;margin-bottom:16px;">Order History</h2>
+              ${orders.length === 0 ? `
+                <div style="padding:36px;background:#f8f8f8;border-radius:8px;text-align:center;">
+                  <p style="color:#666;margin-bottom:16px;">You have not placed any orders yet.</p>
+                  <a href="shop.html" class="btn btn-black btn-sm">Start Shopping</a>
+                </div>
+              ` : `
+                <div class="data-table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Order ID</th>
+                        <th>Date</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${orders.map(o => `
+                        <tr>
+                          <td><strong>#${o.orderId}</strong></td>
+                          <td>${o.date}</td>
+                          <td>${o.items.length} item(s)</td>
+                          <td>$${o.total.toFixed(2)}</td>
+                          <td><span style="background:#000;color:#FFD700;padding:4px 8px;border-radius:3px;font-size:0.78rem;">${o.status}</span></td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAccountView);
+  </script>
+</body>
+</html>
